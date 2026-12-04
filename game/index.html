@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SHRINKWORD — the word that shrinks when you miss</title>
+<style>
+  :root{
+    --bg:#17122b; --panel:#221a3f; --panel2:#2b2150; --ink:#f4f1ff; --muted:#b9b0d9;
+    --exact:#2fbf71; --present:#f5a623; --absent:#4a4266; --danger:#ff5d7a; --accent:#8f7bff;
+    --tile:#2e2560; --tile-border:#574a8f;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:Verdana,Geneva,"Segoe UI",sans-serif}
+  body{min-height:100vh;background:
+    radial-gradient(900px 500px at 15% -10%, #35276e 0%, transparent 60%),
+    radial-gradient(800px 480px at 95% 110%, #4a1f4d 0%, transparent 55%), var(--bg)}
+  header{display:flex;align-items:center;gap:16px;padding:10px 22px 4px}
+  h1.logo{margin:0;font-size:34px;letter-spacing:2px;font-weight:900}
+  h1.logo .s1{font-size:34px} h1.logo .s2{font-size:29px} h1.logo .s3{font-size:25px}
+  h1.logo .s4{font-size:21px;color:var(--danger)} h1.logo .s5{font-size:17px;color:var(--danger)}
+  .tagline{color:var(--muted);font-size:13px;margin-top:2px}
+  .stats{margin-left:auto;display:flex;gap:10px}
+  .stat{background:var(--panel);border:1px solid var(--tile-border);border-radius:10px;
+    padding:6px 14px;text-align:center;min-width:92px}
+  .stat .n{font-size:22px;font-weight:900}
+  .stat .l{font-size:10px;letter-spacing:1px;color:var(--muted);text-transform:uppercase}
+  main{display:flex;gap:16px;padding:8px 22px 14px;align-items:flex-start}
+  aside.howto{width:330px;flex:0 0 330px;background:var(--panel);border:1px solid var(--tile-border);
+    border-radius:14px;padding:14px 16px}
+  aside.howto h2{margin:0 0 8px;font-size:16px;letter-spacing:1px;color:#ffd166}
+  aside.howto p, aside.howto li{font-size:12.5px;line-height:1.5;color:#e7e2ff}
+  aside.howto ul{margin:6px 0;padding-left:18px}
+  .twist{background:#3a1440;border:1px solid var(--danger);border-radius:10px;padding:8px 10px;margin:8px 0}
+  .twist b{color:#ffb3c1}
+  .legend{display:flex;gap:12px;margin:8px 0;font-size:11.5px}
+  .sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:4px}
+  .sw.exact{background:var(--exact)} .sw.present{background:var(--present)} .sw.absent{background:var(--absent)}
+  section.play{flex:1;background:var(--panel);border:1px solid var(--tile-border);border-radius:14px;
+    padding:10px 16px;min-height:540px}
+  .statusbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  #lengthBadge{font-size:15px;font-weight:900;background:var(--panel2);border:1px solid var(--accent);
+    border-radius:999px;padding:5px 14px}
+  #lengthBadge b{color:#ffd166}
+  #guessBadge{font-size:13px;color:var(--muted)}
+  #message{font-size:14px;font-weight:700;min-height:20px}
+  #message.bad{color:var(--danger)} #message.good{color:var(--exact)} #message.warn{color:#ffd166}
+  #board{margin:6px auto 2px;display:flex;flex-direction:column;gap:4px;align-items:center}
+  .row{display:flex;gap:5px}
+  .tile{width:42px;height:42px;border-radius:9px;background:var(--tile);border:2px solid var(--tile-border);
+    display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:900;text-transform:uppercase}
+  .tile.filled{border-color:#9d8cff}
+  .tile.exact{background:var(--exact);border-color:var(--exact);color:#06280f}
+  .tile.present{background:var(--present);border-color:var(--present);color:#3a2400}
+  .tile.absent{background:var(--absent);border-color:var(--absent);color:#cfc8ee}
+  .shrinkline{color:#ffb3c1;font-size:12px;font-weight:900;letter-spacing:.5px;line-height:1.25;
+    border-top:2px dashed var(--danger);padding-top:2px;width:420px;text-align:center}
+  #clueLine{text-align:center;color:#ffd166;font-size:13px;min-height:18px;font-weight:700}
+  .controls{display:flex;gap:8px;justify-content:center;margin:8px 0 4px;flex-wrap:wrap}
+  button{font-family:inherit;font-weight:800;border-radius:9px;border:1px solid var(--tile-border);
+    background:var(--panel2);color:var(--ink);padding:8px 16px;font-size:13px;cursor:pointer}
+  button:hover{border-color:#9d8cff}
+  button.primary{background:var(--accent);color:#140b33;border-color:var(--accent)}
+  button.dangerbtn{background:#4a1730;border-color:var(--danger);color:#ffd7de}
+  #keyboard{margin:8px auto 2px;display:flex;flex-direction:column;gap:5px;align-items:center}
+  .krow{display:flex;gap:5px}
+  .key{min-width:36px;height:35px;padding:0 6px;font-size:14px;border-radius:8px;background:#3a2f6e}
+  .key.wide{min-width:64px;font-size:11.5px}
+  .key.exact{background:var(--exact);color:#06280f;border-color:var(--exact)}
+  .key.present{background:var(--present);color:#3a2400;border-color:var(--present)}
+  .key.absent{background:#241d42;color:#8d84b5;border-color:#241d42}
+  #wordBank{display:none;margin:10px auto 0;max-width:640px;background:#1b1436;border:1px solid var(--tile-border);
+    border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.7;color:#d9d2ff}
+  #wordBank.open{display:block}
+  #endPanel{display:none;margin:8px auto 2px;max-width:560px;text-align:center;border-radius:12px;padding:10px}
+  #endPanel.win{display:block;background:#0f3a22;border:2px solid var(--exact)}
+  #endPanel.lose{display:block;background:#3d1220;border:2px solid var(--danger)}
+  #endPanel h3{margin:0 0 6px;font-size:24px}
+  #endPanel p{margin:4px 0;font-size:14px}
+  footer{padding:0 22px 12px;color:var(--muted);font-size:11.5px}
+  @media (max-width:900px){ main{flex-direction:column} aside.howto{width:auto;flex:none} }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 class="logo">SHRINK<span class="s1">W</span><span class="s2">O</span><span class="s3">R</span><span class="s4">D</span><span class="s5">!</span></h1>
+    <div class="tagline">Guess the hidden word — but every total miss makes it shrink.</div>
+  </div>
+  <div class="stats">
+    <div class="stat"><div class="n" id="statScore">0</div><div class="l">Score</div></div>
+    <div class="stat"><div class="n" id="statStreak">0</div><div class="l">Win streak</div></div>
+    <div class="stat"><div class="n" id="statRound">1</div><div class="l">Round</div></div>
+  </div>
+</header>
+<main>
+  <aside class="howto" id="howto">
+    <h2>HOW TO PLAY</h2>
+    <p>A hidden word starts at <b>7 letters</b>. Type a guess of the same length from the
+       game's word list, then press <b>Enter</b>. You have <b>8 guesses</b> in total.</p>
+    <div class="legend">
+      <span><span class="sw exact"></span>right spot</span>
+      <span><span class="sw present"></span>wrong spot</span>
+      <span><span class="sw absent"></span>not in word</span>
+    </div>
+    <div class="twist">
+      <b>THE TWIST:</b> if a guess lands <b>zero</b> letters in the right spot, the hidden
+      word <b>SHRINKS</b> — a brand-new word one letter shorter (7 → 6 → 5 → 4) takes its
+      place, worth fewer points. Land at least one green to hold the word still!
+    </div>
+    <ul>
+      <li><b>Win:</b> guess the word that is active right now.</li>
+      <li><b>Lose:</b> the word shrinks below 4 letters, or your 8 guesses run out.</li>
+      <li><b>Points:</b> 700 / 600 / 500 / 400 by word length, +50 per unused guess.</li>
+      <li><b>Hint (−50):</b> reveals one letter in its exact spot. Max 2 per round.</li>
+    </ul>
+    <p><b>Controls:</b> type on your keyboard or click the keys below ·
+       <b>Enter</b> = guess · <b>Backspace</b> = erase · <b>R</b> = new round after a round ends.</p>
+    <p>Stuck? Open the <b>Word bank</b> — every legal guess for the current length is listed there.</p>
+  </aside>
+  <section class="play">
+    <div class="statusbar">
+      <span id="lengthBadge">Hunting a <b>7-letter</b> word · worth <b>700</b> pts</span>
+      <span id="guessBadge">Guesses left: 8</span>
+      <span id="message" role="status"></span>
+    </div>
+    <div id="board" aria-label="guess board"></div>
+    <div id="clueLine"></div>
+    <div id="endPanel"><h3 id="endTitle"></h3><p id="endText"></p>
+      <button class="primary" id="againBtn">Play next round (R)</button></div>
+    <div class="controls">
+      <button class="primary" id="enterBtn">Enter guess</button>
+      <button id="eraseBtn">Erase</button>
+      <button id="hintBtn">Hint (−50)</button>
+      <button id="bankBtn">Word bank</button>
+      <button class="dangerbtn" id="newBtn">New round</button>
+    </div>
+    <div id="keyboard" aria-label="on-screen keyboard"></div>
+    <div id="wordBank"></div>
+  </section>
+</main>
+<footer>SHRINKWORD · a word game where missing completely costs you a letter · guesses must come from the built-in word list (see Word bank).</footer>
+<script>
+/*LOGIC-START*/
+/* ---- SHRINKWORD word bank: every legal guess and every possible hidden word ---- */
+var WORDS = {
+7: ("ANCHORS BALLOON BANANAS BASKETS BATTERY BICYCLE BLANKET BRIDGES BUBBLES BUTTERY CABINET CAMERAS CANDLES CAPTURE CASTLES CHICKEN CIRCLES COCONUT COMPASS COOKIES CORNERS COUNTRY CRYSTAL CURTAIN DANCING DESERTS DIAMOND DOLPHIN DRESSES EARRING ECLIPSE EMERALD ENGINES FARMERS FEATHER FESTIVE FINGERS FIREFLY FISHING FLOWERS FORTUNE FREEDOM FRIENDS GALLERY GARDENS GIRAFFE GLACIER GLASSES GORILLA GRAVITY GUITARS HAMSTER HARVEST HARMONY HOLIDAY HORIZON ISLANDS JACKETS JOURNEY JUNGLES KITCHEN LADDERS LANTERN LECTURE LEOPARD LETTERS LIBRARY LOBSTER MAGICAL MAGNETS MANGOES MARKETS MEADOWS MERMAID MIRRORS MISSILE MONKEYS MORNING MUSEUMS MUSICAL MYSTERY NAPKINS NETWORK NOTICES OCTOBER OCTOPUS OCEANIC OFFICES ORANGES ORCHARD OSTRICH PAINTER PALACES PANCAKE PARROTS PASTURE PEACHES PEANUTS PELICAN PENGUIN PEPPERS PICNICS PICTURE PIGEONS PILLOWS PIRATES PLANETS POCKETS POPCORN POSTAGE PRINTER PUMPKIN PUZZLES PYRAMID QUARTET QUILTER RABBITS RACCOON RAINBOW RANCHES RIBBONS ROCKETS ROOSTER SAILING SANDALS SCARVES SCIENCE SEASONS SECRETS SHADOWS SHAMPOO SHELVES SHERIFF SILENCE SINGERS SKATING SNOWMAN SOLDIER SPARROW SPIDERS SPINACH STABLES STADIUM STAPLER STATION STICKER STORIES STUDENT SUNRISE SUNSETS SURFING SWEATER TACKLES TALENTS TEACHER TEAPOTS TEMPLES TEXTURE THEATER THUNDER TICKETS TOASTED TOASTER TORNADO TOURIST TRACTOR TRAFFIC TRAILER TRAINER TRUMPET TUNNELS TURKEYS TURTLES TWINKLE UNICORN UNIFORM VALLEYS VANILLA VENTURE VILLAGE VINTAGE VIOLINS VOLCANO VOYAGES WALNUTS WARRIOR WATCHES WEATHER WEDDING WELCOME WHISPER WHISTLE WINDOWS WINNERS WINTERS WITCHES WIZARDS WONDERS WORKERS ZEPHYRS ZIPPERS").split(" "),
+6: ("PUZZLE GARDEN BRIDGE RABBIT YOGURT ZEBRAS SATURN WISDOM JUNGLE HARBOR WALNUT WINDOW CASTLE CIRCLE COOKIE CORNER DESERT ENGINE FARMER FINGER FOREST FRIEND GLOVES GOLDEN GRAPES GUITAR HAMMER HAZARD ISLAND JACKET KITTEN LADDER LEMONS LETTER LIGHTS MAGNET MAPLES MARBLE MARKET MEADOW MIRROR MONKEY MUSEUM NAPKIN ORANGE PALACE PARROT PEANUT PENCIL PEOPLE PEPPER PICNIC PIGEON PILLOW PIRATE PLANET POCKET POETRY POTATO PRINCE PRISON PUPPET PURPLE RANGER RIBBON ROCKET ROLLER SADDLE SAFARI SALMON SANDAL SCHOOL SECRET SHADOW SHOWER SILVER SINGER SKATER SKETCH SOCCER SOCKET SPIDER SPIRIT SPONGE SPORTS SPRING SQUARE STABLE STAPLE STATUE STICKY STREAM STREET STRONG SUMMER SUNSET SURFER TABLES TACKLE TALENT TARGET TATTOO TEAPOT TEMPLE TENNIS TICKET TIGERS TIMBER TISSUE TOILET TOMATO TONGUE TOWELS TRAINS TRAVEL TREATS TRICKS TROPIC TROPHY TRUCKS TULIPS TUNNEL TURKEY TURTLE VALLEY VELVET VIOLET VIOLIN VISION VISITS VOYAGE WANDER WATERS WICKED WILLOW WINNER WINTER WIZARD WOLVES WONDER WOODEN WORKER WRITER YELLOW ZIPPER").split(" "),
+5: ("APPLE BERRY BREAD BRICK BROOM BRUSH BUDDY BUNNY BURST CABLE CAMEL CANAL CANDY CANOE CARGO CATCH CEDAR CHAIN CHAIR CHALK CHAMP CHAOS CHARM CHART CHASE CHEAP CHECK CHEEK CHEER CHEST CHICK CHIEF CHILD CHILL CHIPS CHIRP CHOIR CHOKE CHORD CHORE CHUNK CHURN CIDER CIGAR CLAIM CLAMP CLASH CLASS CLEAN CLEAR CLICK CLIFF CLIMB CLING CLOCK CLOTH CLOUD CLOWN CLUMP COACH COAST COBRA COCOA COLOR COMET COMIC COMMA CORAL COUNT COUCH COUGH COVER CRACK CRAFT CRAMP CRANE CRASH CRATE CRAWL CRAZY CREAM CREED CREEK CREEP CREPE CREPT CREST CRIME CRIMP CRISP CROSS CROWD CROWN CRUDE CRUEL CRUMB CRUSH CRUST CUBIC CURLY CURRY CURSE CURVE CYCLE DAILY DAIRY DAISY DANCE DANDY DATES DEATH DECAY DELAY DELTA DEMON DENSE DEPTH DERBY DIARY DICEY DIGIT DIMLY DINER DINGO DINGY DIODE DIRTY DISCO DISHY DITCH DITTO DITTY DIVER DIZZY DODGE DODGY DOGGY DOGMA DONOR DONUT DOPEY DORKY DOVES DOWEL DOWNY DOWRY DOZEN DRAFT DRAIN DRAKE DRAMA DRANK DRAPE DREAD DREAM DREGS DRESS DRIED DRIER DRIFT DRILL DRINK DRIPS DRIVE DROLL DRONE DROOL DROOP DROPS DROVE DROWN DRUGS DRUMS DRUNK DRYER DRYLY DUCKS DUCTS DUDES DUELS DUETS DUKES DULLY DUMMY DUMPS DUMPY DUNCE DUNES DUPED DUPER DUPES DURST DUSKS DUSKY DUSTY DUTCH").split(" "),
+4: ("ABLE ACID ACRE ACTS AGED AGES AIDE AIDS AIMS AIRS ALLY ALSO ALTO AMEN AMID AMOK ANTE ANTS APEX AQUA AREA ARIA ARID ARKS ARMS ARMY ARTS ASKS ATOM AUNT AURA AUTO AVER AVID AWAY AWED AWES AXES AXIS AXLE AXON AYES BABE BABY BACK BADE BAGS BAIL BAIT BAKE BALE BALK BALL BALM BAND BANE BANG BANK BANS BARD BARE BARF BARK BARM BARN BARS BASE BASH BASK BASS BATH BATS BAUD BAWL BAYS BEAU BEEN BEGS BERG BEAD BEAK BEAM BEAN BEAR BEAT BECK BEDS BEEF BEEP BEER BEES BEET BELL BELT BEND BENT BEST BETA BEVY BIAS BIBS BIDE BIDS BIKE BILE BILL BIND BINS BIRD BITE BITS BLAB BLAH BLAM BLED BLEW BLIP BLOB BLOC BLOG BLOT BLOW BLUE BLUR BOAR BOAT BOBS BODE BODY BOGS BOIL BOLD BOLE BOLL BOLT BOMB BOND BONE BONG BONK BONY BOOK BOOM BOON BOOT BOPS BORE BORN BOSS BOTH BOTS BOUT BOWS BOYS BOZO BRAD BRAG BRAN BRAS BRAT BRAW BRAY BRED BREW BRIE BRIG BRIM BRIO BRIT BROW BRUM BRUN BRUS BRUT BRUX").split(" ")
+};
+/*LOGIC-WORDS-END*/
+/* ---- SHRINKWORD pure game logic (no DOM; unit-tested in node) ---- */
+var MAX_GUESSES = 8;
+var START_LENGTH = 7;
+var MIN_LENGTH = 4;
+var POINTS_BY_LENGTH = {7:700, 6:600, 5:500, 4:400};
+var HINT_COST = 50;
+var MAX_HINTS = 2;
+
+function wordsOfLength(n){ return WORDS[n].filter(function(w){ return w.length === n; }); }
+function isLegalGuess(word, n){ return wordsOfLength(n).indexOf(word) !== -1; }
+function pickWord(n, rng, avoid){
+  var list = wordsOfLength(n), w = list[Math.floor(rng() * list.length)], guard = 0;
+  while (avoid && w === avoid && guard++ < 20) w = list[Math.floor(rng() * list.length)];
+  return w;
+}
+/* Feedback for one guess: 'exact' | 'present' | 'absent' per position, duplicate-safe. */
+function evaluateGuess(guess, target){
+  var out = [], left = {}, i, ch;
+  for (i = 0; i < target.length; i++) out.push("absent");
+  for (i = 0; i < target.length; i++){
+    if (guess[i] === target[i]) out[i] = "exact";
+    else left[target[i]] = (left[target[i]] || 0) + 1;
+  }
+  for (i = 0; i < guess.length; i++){
+    if (out[i] === "exact") continue;
+    ch = guess[i];
+    if (left[ch] > 0){ out[i] = "present"; left[ch]--; }
+  }
+  return out;
+}
+function countExact(feedback){ return feedback.filter(function(f){ return f === "exact"; }).length; }
+
+function createGame(rng){
+  rng = rng || Math.random;
+  return {
+    rng: rng, target: pickWord(START_LENGTH, rng), length: START_LENGTH,
+    guessesLeft: MAX_GUESSES, history: [], status: "playing",
+    hintsUsed: 0, revealed: {}, shrinks: 0, roundScore: 0, message: ""
+  };
+}
+/* Apply one guess. Returns {ok, reason?, feedback?, event} where event is
+   'win' | 'shrink' | 'hold' | 'lose-shrink' | 'lose-guesses'. */
+function applyGuess(state, rawGuess){
+  var guess = String(rawGuess || "").toUpperCase();
+  if (state.status !== "playing") return {ok:false, reason:"round-over"};
+  if (guess.length !== state.length) return {ok:false, reason:"wrong-length"};
+  if (!isLegalGuess(guess, state.length)) return {ok:false, reason:"not-in-word-list"};
+  var feedback = evaluateGuess(guess, state.target);
+  var exacts = countExact(feedback);
+  state.history.push({guess:guess, feedback:feedback, length:state.length});
+  state.guessesLeft--;
+  if (guess === state.target){
+    state.status = "won";
+    state.roundScore = POINTS_BY_LENGTH[state.length] + 50 * state.guessesLeft - HINT_COST * state.hintsUsed;
+    if (state.roundScore < 50) state.roundScore = 50;
+    return {ok:true, feedback:feedback, event:"win", score:state.roundScore};
+  }
+  if (exacts === 0){
+    /* THE TWIST: a total miss shrinks the word. */
+    if (state.length <= MIN_LENGTH){
+      state.status = "lost";
+      return {ok:true, feedback:feedback, event:"lose-shrink"};
+    }
+    var oldTarget = state.target;
+    state.length--; state.shrinks++; state.revealed = {};
+    state.target = pickWord(state.length, state.rng, oldTarget);
+    state.history.push({shrinkTo:state.length});
+    if (state.guessesLeft <= 0){ state.status = "lost"; return {ok:true, feedback:feedback, event:"lose-guesses"}; }
+    return {ok:true, feedback:feedback, event:"shrink", newLength:state.length};
+  }
+  if (state.guessesLeft <= 0){ state.status = "lost"; return {ok:true, feedback:feedback, event:"lose-guesses"}; }
+  return {ok:true, feedback:feedback, event:"hold", exacts:exacts};
+}
+/* Reveal one exact letter of the active word. Returns {ok, position?, letter?}. */
+function useHint(state){
+  if (state.status !== "playing") return {ok:false, reason:"round-over"};
+  if (state.hintsUsed >= MAX_HINTS) return {ok:false, reason:"no-hints-left"};
+  for (var i = 0; i < state.length; i++){
+    if (!state.revealed[i]){ state.revealed[i] = state.target[i]; state.hintsUsed++;
+      return {ok:true, position:i, letter:state.target[i]}; }
+  }
+  return {ok:false, reason:"all-revealed"};
+}
+function clueText(state){
+  var parts = [];
+  for (var i = 0; i < state.length; i++) parts.push(state.revealed[i] || "·");
+  return parts.join(" ");
+}
+var SHRINKWORD = {WORDS:WORDS, MAX_GUESSES:MAX_GUESSES, POINTS_BY_LENGTH:POINTS_BY_LENGTH,
+  wordsOfLength:wordsOfLength, isLegalGuess:isLegalGuess, pickWord:pickWord,
+  evaluateGuess:evaluateGuess, countExact:countExact, createGame:createGame,
+  applyGuess:applyGuess, useHint:useHint, clueText:clueText};
+if (typeof window !== "undefined") window.SHRINKWORD = SHRINKWORD;
+if (typeof module !== "undefined" && module.exports) module.exports = SHRINKWORD;
+/*LOGIC-END*/
+/* ---- SHRINKWORD browser UI ---- */
+(function(){
+  function mulberry32(a){ return function(){ a|=0; a=a+0x6D2B79F5|0; var t=Math.imul(a^a>>>15,1|a);
+    t=t+Math.imul(t^t>>>7,61|t)^t; return ((t^t>>>14)>>>0)/4294967296; }; }
+  var params = new URLSearchParams(location.search);
+  var demo = params.get("demo");
+  var rng = demo ? mulberry32(20261204) : Math.random;
+  var state = createGame(rng), current = "", totalScore = 0, streak = 0, round = 1, bankOpen = false;
+  var $ = function(id){ return document.getElementById(id); };
+  var board=$("board"), msg=$("message"), clue=$("clueLine");
+
+  function setMessage(text, kind){ msg.textContent = text; msg.className = kind || ""; }
+  function letterStates(){
+    var rank = {absent:1, present:2, exact:3}, best = {};
+    state.history.forEach(function(h){
+      if (!h.guess || h.length !== state.length) return;
+      h.guess.split("").forEach(function(ch,i){
+        if (!best[ch] || rank[h.feedback[i]] > rank[best[ch]]) best[ch] = h.feedback[i];
+      });
+    });
+    return best;
+  }
+  function renderBoard(){
+    board.innerHTML = "";
+    state.history.forEach(function(h){
+      if (h.shrinkTo){
+        var d = document.createElement("div"); d.className = "shrinkline";
+        d.textContent = "▼ TOTAL MISS — THE WORD SHRANK! New " + h.shrinkTo + "-letter word, worth " + POINTS_BY_LENGTH[h.shrinkTo] + " pts ▼";
+        board.appendChild(d); return;
+      }
+      var row = document.createElement("div"); row.className = "row";
+      h.guess.split("").forEach(function(ch,i){
+        var t = document.createElement("div"); t.className = "tile " + h.feedback[i]; t.textContent = ch; row.appendChild(t);
+      });
+      board.appendChild(row);
+    });
+    if (state.status === "playing"){
+      var row = document.createElement("div"); row.className = "row";
+      for (var i = 0; i < state.length; i++){
+        var t = document.createElement("div");
+        t.className = "tile" + (current[i] ? " filled" : "");
+        t.textContent = current[i] || (state.revealed[i] ? state.revealed[i] : "");
+        if (!current[i] && state.revealed[i]) t.style.color = "#ffd166";
+        row.appendChild(t);
+      }
+      board.appendChild(row);
+    }
+  }
+  function renderKeyboard(){
+    var kb = $("keyboard"); kb.innerHTML = "";
+    var best = letterStates();
+    ["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"].forEach(function(line, r){
+      var row = document.createElement("div"); row.className = "krow";
+      if (r === 2){ var e = document.createElement("button"); e.className = "key wide"; e.textContent = "ENTER";
+        e.onclick = submitGuess; row.appendChild(e); }
+      line.split("").forEach(function(ch){
+        var k = document.createElement("button"); k.className = "key" + (best[ch] ? " " + best[ch] : "");
+        k.textContent = ch; k.onclick = function(){ typeLetter(ch); }; row.appendChild(k);
+      });
+      if (r === 2){ var b = document.createElement("button"); b.className = "key wide"; b.textContent = "⌫ ERASE";
+        b.onclick = eraseLetter; row.appendChild(b); }
+      kb.appendChild(row);
+    });
+  }
+  function renderBank(){
+    var el = $("wordBank"); el.className = bankOpen ? "open" : "";
+    if (bankOpen) el.innerHTML = "<b>Word bank — all " + wordsOfLength(state.length).length +
+      " legal " + state.length + "-letter guesses:</b><br>" + wordsOfLength(state.length).join(" · ");
+  }
+  function render(){
+    $("statScore").textContent = totalScore; $("statStreak").textContent = streak; $("statRound").textContent = round;
+    $("lengthBadge").innerHTML = "Hunting a <b>" + state.length + "-letter</b> word · worth <b>" + POINTS_BY_LENGTH[state.length] + "</b> pts";
+    $("guessBadge").textContent = "Guesses left: " + state.guessesLeft + " · Shrinks so far: " + state.shrinks;
+    clue.textContent = state.hintsUsed ? "Hint letters: " + clueText(state) : "";
+    renderBoard(); renderKeyboard(); renderBank();
+    var end = $("endPanel");
+    if (state.status === "won"){
+      end.className = "win"; $("endTitle").textContent = "🎉 You caught " + state.target + "!";
+      $("endText").textContent = "+" + state.roundScore + " points · streak " + streak + " · total " + totalScore + ". The word shrank " + state.shrinks + " time(s) this round.";
+    } else if (state.status === "lost"){
+      end.className = "lose"; $("endTitle").textContent = "💥 The word escaped!";
+      $("endText").textContent = "It was " + state.target + " (" + state.length + " letters). Streak reset — hunt again!";
+    } else end.className = "";
+  }
+  function typeLetter(ch){
+    if (state.status !== "playing" || current.length >= state.length) return;
+    current += ch; setMessage(""); renderBoard();
+  }
+  function eraseLetter(){ current = current.slice(0,-1); renderBoard(); }
+  function submitGuess(){
+    if (state.status !== "playing") return;
+    if (current.length < state.length){ setMessage("Type a " + state.length + "-letter word first.", "warn"); return; }
+    var res = applyGuess(state, current);
+    if (!res.ok){
+      setMessage(res.reason === "not-in-word-list" ? current + " is not in the word list — open the Word bank." : "That guess does not count.", "bad");
+      return;
+    }
+    current = "";
+    if (res.event === "win"){ totalScore += res.score; streak++; setMessage("Exact! You guessed the active word.", "good"); }
+    else if (res.event === "shrink") setMessage("Zero letters in the right spot — the word SHRANK to " + res.newLength + " letters!", "bad");
+    else if (res.event === "hold") setMessage(res.exacts + " letter(s) in the right spot — the word holds still.", "good");
+    else if (res.event === "lose-shrink"){ streak = 0; setMessage("A total miss at 4 letters — the word shrank away!", "bad"); }
+    else if (res.event === "lose-guesses"){ streak = 0; setMessage("Out of guesses!", "bad"); }
+    render();
+  }
+  function newRound(){
+    round++; state = createGame(rng); current = "";
+    setMessage("New round — a fresh 7-letter word is hiding.", ""); render();
+  }
+  $("enterBtn").onclick = submitGuess; $("eraseBtn").onclick = eraseLetter;
+  $("newBtn").onclick = newRound; $("againBtn").onclick = newRound;
+  $("bankBtn").onclick = function(){ bankOpen = !bankOpen; renderBank(); };
+  $("hintBtn").onclick = function(){
+    var r = useHint(state);
+    if (r.ok) setMessage("Hint: position " + (r.position+1) + " is " + r.letter + " (−50 pts).", "warn");
+    else setMessage(r.reason === "no-hints-left" ? "No hints left this round." : "No hint available now.", "bad");
+    render();
+  };
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Enter"){ if (state.status !== "playing") newRound(); else submitGuess(); }
+    else if (e.key === "Backspace") eraseLetter();
+    else if (/^[a-zA-Z]$/.test(e.key)){
+      if (state.status !== "playing" && (e.key === "r" || e.key === "R")) newRound();
+      else typeLetter(e.key.toUpperCase());
+    }
+  });
+  /* Demo scenes for screenshots: fixed seed, real game state, real renders. */
+  function demoGuess(word){ current = word; submitGuess(); }
+  function zeroExactGuess(target){
+    var list = wordsOfLength(target.length);
+    for (var i = 0; i < list.length; i++)
+      if (countExact(evaluateGuess(list[i], target)) === 0 && list[i] !== target) return list[i];
+    return list[0];
+  }
+  function holdingGuess(target){
+    var list = wordsOfLength(target.length);
+    for (var i = 0; i < list.length; i++)
+      if (list[i] !== target && countExact(evaluateGuess(list[i], target)) >= 2) return list[i];
+    return list[0];
+  }
+  if (demo === "mid"){
+    demoGuess(zeroExactGuess(state.target));           /* shrink 7 -> 6 */
+    demoGuess(holdingGuess(state.target));             /* holds at 6 */
+    useHint(state);
+    current = state.target.slice(0,3);                 /* typing in progress */
+    setMessage("One green landed — the word holds still. Keep hunting!", "good");
+  } else if (demo === "win"){
+    demoGuess(zeroExactGuess(state.target));           /* shrink to 6 */
+    demoGuess(holdingGuess(state.target));
+    demoGuess(state.target);                           /* win at 6 */
+  } else if (demo === "lose"){
+    var guard = 0;
+    while (state.status === "playing" && guard++ < 12) demoGuess(zeroExactGuess(state.target));
+  }
+  render();
+})();
+</script>
+</body>
+</html>
